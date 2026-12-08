@@ -3,12 +3,10 @@ set -euo pipefail
 SOURCE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PREFIX="${1:?Pass the clean installation prefix}"
 
-[[ "$("$PREFIX/bin/oracle" --version)" == "0.21.3" ]]
+[[ "$("$PREFIX/bin/oracle" --version)" == "0.25.0" ]]
 bash "$SOURCE_DIR/install.sh" "$PREFIX"
 
-for patch in browseruse submit-recovery composer-clear post-upload-clear segmented-picker gpt6-label; do
-  node "$PREFIX/share/oracle-browseruse/patch-$patch.mjs" --check >/dev/null
-done
+node "$PREFIX/share/oracle-browseruse/patch-browseruse.mjs" --check >/dev/null
 
 # Both credentials come from the runtime environment, not installation files.
 set +e
@@ -20,7 +18,10 @@ set -e
 
 # Installation must preserve an unrelated executable at the destination.
 conflict_prefix="$(mktemp -d)"
-trap 'rm -rf -- "$conflict_prefix"' EXIT
+v1_source="$(mktemp -d)"
+upgrade_prefix="$(mktemp -d)"
+edited_prefix="$(mktemp -d)"
+trap 'rm -rf -- "$conflict_prefix" "$v1_source" "$upgrade_prefix" "$edited_prefix"' EXIT
 mkdir "$conflict_prefix/bin"
 printf '%s\n' 'existing oracle executable' > "$conflict_prefix/bin/oracle"
 set +e
@@ -29,4 +30,25 @@ conflict_exit=$?
 set -e
 [[ "$conflict_exit" == 2 && "$conflict_output" == *'already exists'* ]]
 [[ "$(cat "$conflict_prefix/bin/oracle")" == 'existing oracle executable' ]]
-echo 'Installer checks passed: version, repeat installation, patches, missing credential, existing executable preservation.'
+
+# A machine set up with v1.0.0 upgrades in place when setup runs again.
+curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.0.0 \
+  | tar -xz -C "$v1_source" --strip-components=1
+bash "$v1_source/install.sh" "$upgrade_prefix" >/dev/null
+[[ "$("$upgrade_prefix/bin/oracle" --version)" == "0.21.3" ]]
+bash "$SOURCE_DIR/install.sh" "$upgrade_prefix" >/dev/null
+[[ "$("$upgrade_prefix/bin/oracle" --version)" == "0.25.0" ]]
+cmp -s "$SOURCE_DIR/checksums.json" "$upgrade_prefix/share/oracle-browseruse/checksums.json"
+[[ -z "$(find "$upgrade_prefix/share" -maxdepth 1 -name '.oracle-browseruse-*')" ]]
+
+# A v1.0.0 installation whose wrapper was edited locally is left alone.
+bash "$v1_source/install.sh" "$edited_prefix" >/dev/null
+printf '%s\n' '# local edit' >> "$edited_prefix/bin/oracle-bu"
+set +e
+edited_output="$(bash "$SOURCE_DIR/install.sh" "$edited_prefix" 2>&1)"
+edited_exit=$?
+set -e
+[[ "$edited_exit" == 2 && "$edited_output" == *'different installation'* ]]
+[[ "$("$edited_prefix/bin/oracle" --version)" == "0.21.3" ]]
+
+echo 'Installer checks passed: version, repeat installation, patch, missing credential, existing executable preservation, upgrade from v1.0.0, edited installation preserved.'

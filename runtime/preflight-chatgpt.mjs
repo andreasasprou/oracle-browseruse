@@ -104,7 +104,11 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 try {
   browser = await CDP({ target: WS, local: true });
   ({ targetId } = await browser.Target.createTarget({ url: "about:blank" }));
-  const pageWs = `${WS.replace(/\/devtools\/browser\/.*/, "")}/devtools/page/${targetId}`;
+  // Keep the query: Browser Use authenticates every socket with ?token=.
+  // Dropping it makes the page connection fail with HTTP 401.
+  const pageUrl = new URL(WS);
+  pageUrl.pathname = `/devtools/page/${targetId}`;
+  const pageWs = pageUrl.toString();
   client = await CDP({ target: pageWs, local: true });
 
   const { Page, Runtime } = client;
