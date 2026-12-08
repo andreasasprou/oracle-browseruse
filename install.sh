@@ -30,23 +30,50 @@ for (const [file, expected] of Object.entries(manifest)) {
 JS
 
 DEST="$PREFIX/share/oracle-browseruse"
-for name in oracle oracle-bu; do
-  if [[ -e "$PREFIX/bin/$name" || -L "$PREFIX/bin/$name" ]]; then
-    if ! cmp -s "$SOURCE_DIR/bin/$name" "$PREFIX/bin/$name"; then
-      echo "oracle-browseruse: $PREFIX/bin/$name already exists; choose another prefix" >&2
-      exit 2
-    fi
-  fi
-done
 
+# An earlier release of this client may be replaced in place. It is recognised
+# only when its executables still match the checksums it installed with, so a
+# locally edited or unrelated oracle is never overwritten.
+previous_release_installed() {
+  [[ -f "$DEST/checksums.json" ]] || return 1
+  node --input-type=module - "$DEST/checksums.json" "$PREFIX/bin" <<'JS'
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+const [manifestPath, binDir] = process.argv.slice(2);
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+for (const name of ['oracle', 'oracle-bu']) {
+  const file = path.join(binDir, name);
+  if (!existsSync(file)) process.exit(1);
+  const actual = createHash('sha256').update(readFileSync(file)).digest('hex');
+  if (actual !== manifest[`bin/${name}`]) process.exit(1);
+}
+JS
+}
+
+UPGRADE=""
 if [[ -e "$DEST" ]]; then
-  if ! cmp -s "$SOURCE_DIR/checksums.json" "$DEST/checksums.json"; then
+  if cmp -s "$SOURCE_DIR/checksums.json" "$DEST/checksums.json"; then
+    "$PREFIX/bin/oracle" --version
+    echo "oracle-browseruse: already installed"
+    exit 0
+  fi
+  if ! previous_release_installed; then
     echo "oracle-browseruse: $DEST contains a different installation; choose another prefix" >&2
     exit 2
   fi
-  "$PREFIX/bin/oracle" --version
-  echo "oracle-browseruse: already installed"
-  exit 0
+  UPGRADE=1
+fi
+
+if [[ -z "$UPGRADE" ]]; then
+  for name in oracle oracle-bu; do
+    if [[ -e "$PREFIX/bin/$name" || -L "$PREFIX/bin/$name" ]]; then
+      if ! cmp -s "$SOURCE_DIR/bin/$name" "$PREFIX/bin/$name"; then
+        echo "oracle-browseruse: $PREFIX/bin/$name already exists; choose another prefix" >&2
+        exit 2
+      fi
+    fi
+  done
 fi
 
 mkdir -p "$PREFIX/bin" "$PREFIX/share"
@@ -54,21 +81,24 @@ STAGE="$(mktemp -d "$PREFIX/share/.oracle-browseruse-install.XXXXXX")"
 cleanup() { [[ -z "$STAGE" ]] || rm -rf -- "$STAGE"; }
 trap cleanup EXIT
 cp "$SOURCE_DIR/runtime/"* "$STAGE/"
-cp "$SOURCE_DIR/assets/oracle-0.21.3-pr516.tgz" "$STAGE/"
 cp "$SOURCE_DIR/checksums.json" "$STAGE/"
 
 # Never run dependency lifecycle scripts or print the Browser Use credentials.
 env -u BROWSER_USE_API_KEY -u BROWSER_USE_PROFILE_ID \
   npm ci --prefix "$STAGE" --omit=dev --ignore-scripts --no-audit --no-fund
 
-for patch in browseruse submit-recovery composer-clear post-upload-clear segmented-picker gpt6-label; do
-  node "$STAGE/patch-$patch.mjs"
-done
+node "$STAGE/patch-browseruse.mjs"
 
+PREVIOUS=""
+if [[ -n "$UPGRADE" ]]; then
+  PREVIOUS="$(mktemp -d "$PREFIX/share/.oracle-browseruse-previous.XXXXXX")"
+  mv -- "$DEST" "$PREVIOUS/oracle-browseruse"
+fi
 mv -- "$STAGE" "$DEST"
 STAGE=""
 install -m 755 "$SOURCE_DIR/bin/oracle" "$PREFIX/bin/oracle"
 install -m 755 "$SOURCE_DIR/bin/oracle-bu" "$PREFIX/bin/oracle-bu"
+[[ -z "$PREVIOUS" ]] || rm -rf -- "$PREVIOUS"
 "$PREFIX/bin/oracle" --version
 echo "oracle-browseruse: installed in $PREFIX/bin"
 echo "Run $PREFIX/bin/oracle-bu with BROWSER_USE_API_KEY and BROWSER_USE_PROFILE_ID injected by Polaris."
