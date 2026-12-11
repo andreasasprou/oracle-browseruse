@@ -88,6 +88,7 @@ env -u BROWSER_USE_API_KEY -u BROWSER_USE_PROFILE_ID \
   npm ci --prefix "$STAGE" --omit=dev --ignore-scripts --no-audit --no-fund
 
 node "$STAGE/patch-browseruse.mjs"
+node "$STAGE/patch-power-slider.mjs"
 
 PREVIOUS=""
 if [[ -n "$UPGRADE" ]]; then
