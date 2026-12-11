@@ -1,9 +1,10 @@
 {
-  "bin/oracle": "cae96f2275c0a604ef6abbe4b8140964a9460818f3d345a266691b03890f431a",
-  "bin/oracle-bu": "a645f228e8d6906365a5b014923a4c6a8a9ff5212757ec6a14cb12aabcbd741b",
-  "install.sh": "a6b9401ad8c5bf3829579ce6f73094ec68e439e96b5a9547f0d063cf639d58c3",
-  "runtime/package-lock.json": "45b98ad92cb005956d87390e22c9c45c5c672bcb8852b26f362a0fe8f3a700eb",
-  "runtime/package.json": "fb3bdba8aead57742faed882e86e01b3ef07b76fe8cad9239ba556463e28093d",
+  "bin/oracle": "1efa6f3b36941b3dc70d26cbfda6f6d5fdef1dd9b213e71e2e6bb13851d8b16b",
+  "bin/oracle-bu": "2952c6c7844b3605807cab2937c482d0a76d15b20af108a90167ac7d65e6c0f3",
+  "install.sh": "c90e7aa9691d0997dbabe0e2f37cbb0a9d84c180eeeb50949dae11c8ea7e2345",
+  "runtime/package-lock.json": "8afe5a0699646db7eaeea022d2c9aa602db507dee73e0ede20fb693b2c060014",
+  "runtime/package.json": "1df90ce1b1efb1e2169b8342de956b8bad38023e062b453c220f3e4c46947830",
   "runtime/patch-browseruse.mjs": "6ec9a1e5149d82236a61664ea9f5cedb1cbb6d36fb947e90dd526b6dbc471c68",
+  "runtime/patch-power-slider.mjs": "183fbaf7f1738ba017f38ba2d8fcd5dff569f9ae51681dd452b5d4219806d5c8",
   "runtime/preflight-chatgpt.mjs": "c048f4fa51e17a73d80c4094265eec18636104d403acef7509884db065a98f70"
 }

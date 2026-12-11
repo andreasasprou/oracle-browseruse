@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stable entrypoint for the packaged Oracle browser client.
-# Installed build: npm @steipete/oracle 0.25.0, which drives the current ChatGPT
-# composer, model picker and effort sliders without local DOM patches. The
-# installer applies the Browser Use transport patch.
+# Installed build: npm @steipete/oracle 0.25.0. The installer applies the
+# Browser Use transport patch and the effort-slider patch; this wrapper
+# reapplies both.
 set -euo pipefail
 
 ORACLE_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../share/oracle-browseruse" && pwd)"
@@ -31,6 +31,17 @@ if ! node "${PATCH}" --check >/dev/null 2>&1; then
     # Without the patch this var is ignored, Oracle silently launches local
     # Chrome, and the run dies on a Cloudflare challenge instead of here.
     echo "oracle wrapper: ORACLE_REMOTE_CHROME_WS is set but the Browser Use patch failed to apply." >&2
+    exit 78
+  fi
+fi
+
+# Reapply the effort-slider patch (2026-12-11). ChatGPT now nests the slider's
+# "Power" control inside the slider container, and Oracle 0.25.0/0.26.0 only
+# look upward for it, so every Pro run fails closed without it.
+SLIDER_PATCH="${ORACLE_ROOT}/patch-power-slider.mjs"
+if ! node "${SLIDER_PATCH}" --check >/dev/null 2>&1; then
+  if ! node "${SLIDER_PATCH}" >&2; then
+    echo "oracle wrapper: the effort-slider patch failed to apply; Pro runs would fail closed." >&2
     exit 78
   fi
 fi

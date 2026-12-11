@@ -203,6 +203,25 @@ EOF
       args=(-m "${ORACLE_DEFAULT_MODEL:-gpt-6-astra}" "${args[@]}")
     fi
 
+    # Since 2026-12-09 ChatGPT's checked "Latest" radio means GPT-6.2, which has
+    # no effort menu and no Pro. Oracle 0.25.0/0.26.0 still treats "Latest" as
+    # GPT-6, stays on GPT-6.2 and fails closed ("Thinking time: menu not found
+    # (requested Pro); refusing to submit without confirmed Pro"). Upstream:
+    # steipete/oracle issue #647. Opening the chat at ?model=gpt-6-pro lands on
+    # the GPT-6 composer with its 5-tier effort menu, so Oracle's own model and
+    # effort checks pass. Only for GPT-6 Astra runs without an explicit URL.
+    resolved_model="${ORACLE_DEFAULT_MODEL:-gpt-6-astra}"
+    prev=""
+    for arg in "$@"; do
+      case "$prev" in -m|--model) resolved_model="$arg" ;; esac
+      case "$arg" in --model=*) resolved_model="${arg#--model=}" ;; esac
+      prev="$arg"
+    done
+    if [[ "$resolved_model" == "gpt-6-astra" \
+      && " $* " != *" --chatgpt-url"* && " $* " != *" --browser-url"* ]]; then
+      args=(--chatgpt-url "https://chatgpt.com/?model=gpt-6-pro" "${args[@]}")
+    fi
+
     # Default to Pro; an explicit effort (including xhigh/extra-high) wins.
     thinking_time_supplied=false
     for arg in "$@"; do

@@ -4,9 +4,9 @@ Install the verified Oracle browser client on new Polaris machines. Oracle runs
 on the machine; Browser Use hosts the signed-in ChatGPT browser. No Oracle server,
 domain, inbound port, local Chrome, or OpenAI API key is required.
 
-This distribution includes Oracle **0.25.0** from npm, one patch that lets Oracle
-drive a remote Browser Use browser, a pinned npm dependency lock, and the Browser
-Use wrapper. It deliberately does not install whichever Oracle version happens to
+This distribution includes Oracle **0.25.0** from npm, two patches (one lets Oracle
+drive a remote Browser Use browser, one finds ChatGPT's current effort slider), a
+pinned npm dependency lock, and the Browser Use wrapper. It deliberately does not install whichever Oracle version happens to
 be latest. Oracle is MIT-licensed; its license is included in the installed package.
 
 ## Polaris Variables
@@ -30,7 +30,7 @@ any existing project setup commands. Paste this block into the setup command:
 ```bash
 set -e
 oracle_setup_dir="$(mktemp -d)"
-curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.1.0 \
+curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.2.0 \
   -o "$oracle_setup_dir/source.tgz"
 tar -xzf "$oracle_setup_dir/source.tgz" -C "$oracle_setup_dir" --strip-components=1
 bash "$oracle_setup_dir/install.sh"
@@ -45,9 +45,11 @@ dependencies. Running a newer release's setup command replaces an earlier
 release in place, unless its `oracle` or `oracle-bu` was edited locally. An
 optional absolute prefix permits an isolated installation.
 
-Use `--model gpt-6-astra`. It selects ChatGPT's current model radio, which some
-accounts label "Latest". `gpt-6.2-astra` and `latest` require a picker option
-labelled "GPT-6.2 Astra" and fail on accounts that do not show it.
+Use `--model gpt-6-astra`. Since 2026-12-09 ChatGPT's "Latest" is GPT-6.2, which
+has no Pro, so `oracle-bu` opens `https://chatgpt.com/?model=gpt-6-pro` for
+`gpt-6-astra` runs unless you pass `--chatgpt-url`. `gpt-6.2-astra` and `latest`
+require a picker option labelled "GPT-6.2 Astra" and fail on accounts that do
+not show it.
 
 Call the executable by its full path so agent commands do not depend on whether
 the shell adds `$HOME/.local/bin` to PATH:

@@ -7,6 +7,7 @@ PREFIX="${1:?Pass the clean installation prefix}"
 bash "$SOURCE_DIR/install.sh" "$PREFIX"
 
 node "$PREFIX/share/oracle-browseruse/patch-browseruse.mjs" --check >/dev/null
+node "$PREFIX/share/oracle-browseruse/patch-power-slider.mjs" --check >/dev/null
 
 # Both credentials come from the runtime environment, not installation files.
 set +e
@@ -21,7 +22,9 @@ conflict_prefix="$(mktemp -d)"
 v1_source="$(mktemp -d)"
 upgrade_prefix="$(mktemp -d)"
 edited_prefix="$(mktemp -d)"
-trap 'rm -rf -- "$conflict_prefix" "$v1_source" "$upgrade_prefix" "$edited_prefix"' EXIT
+v11_source="$(mktemp -d)"
+v11_prefix="$(mktemp -d)"
+trap 'rm -rf -- "$conflict_prefix" "$v1_source" "$upgrade_prefix" "$edited_prefix" "$v11_source" "$v11_prefix"' EXIT
 mkdir "$conflict_prefix/bin"
 printf '%s\n' 'existing oracle executable' > "$conflict_prefix/bin/oracle"
 set +e
@@ -51,4 +54,15 @@ set -e
 [[ "$edited_exit" == 2 && "$edited_output" == *'different installation'* ]]
 [[ "$("$edited_prefix/bin/oracle" --version)" == "0.21.3" ]]
 
-echo 'Installer checks passed: version, repeat installation, patch, missing credential, existing executable preservation, upgrade from v1.0.0, edited installation preserved.'
+# A machine set up with v1.1.0 (same Oracle version, no slider patch) gains the
+# slider patch and the new wrappers when setup runs again.
+curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.1.0 \
+  | tar -xz -C "$v11_source" --strip-components=1
+bash "$v11_source/install.sh" "$v11_prefix" >/dev/null
+[[ ! -e "$v11_prefix/share/oracle-browseruse/patch-power-slider.mjs" ]]
+bash "$SOURCE_DIR/install.sh" "$v11_prefix" >/dev/null
+node "$v11_prefix/share/oracle-browseruse/patch-power-slider.mjs" --check >/dev/null
+cmp -s "$SOURCE_DIR/bin/oracle-bu" "$v11_prefix/bin/oracle-bu"
+cmp -s "$SOURCE_DIR/checksums.json" "$v11_prefix/share/oracle-browseruse/checksums.json"
+
+echo 'Installer checks passed: version, repeat installation, patches, missing credential, existing executable preservation, upgrade from v1.0.0 and v1.1.0, edited installation preserved.'
