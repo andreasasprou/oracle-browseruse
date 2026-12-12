@@ -46,4 +46,16 @@ if ! node "${SLIDER_PATCH}" --check >/dev/null 2>&1; then
   fi
 fi
 
+# Reapply the Latest-label patch (2026-12-12). ChatGPT's picker lists "Latest",
+# "GPT-6.2" and "GPT-6" separately; Oracle 0.25.0 preferred "GPT-6" for the
+# Astra target. The patch makes gpt-6-astra/gpt-6-pro/latest select only
+# "Latest" and fail closed otherwise.
+LATEST_PATCH="${ORACLE_ROOT}/patch-latest-label.mjs"
+if ! node "${LATEST_PATCH}" --check >/dev/null 2>&1; then
+  if ! node "${LATEST_PATCH}" >&2; then
+    echo "oracle wrapper: the Latest-label patch failed to apply; Astra runs would pick GPT-6 instead of Latest." >&2
+    exit 78
+  fi
+fi
+
 exec "${REAL_ORACLE}" "$@"

@@ -89,6 +89,7 @@ env -u BROWSER_USE_API_KEY -u BROWSER_USE_PROFILE_ID \
 
 node "$STAGE/patch-browseruse.mjs"
 node "$STAGE/patch-power-slider.mjs"
+node "$STAGE/patch-latest-label.mjs"
 
 PREVIOUS=""
 if [[ -n "$UPGRADE" ]]; then
