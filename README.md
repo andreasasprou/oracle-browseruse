@@ -30,7 +30,7 @@ any existing project setup commands. Paste this block into the setup command:
 ```bash
 set -e
 oracle_setup_dir="$(mktemp -d)"
-curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.2.0 \
+curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.3.0 \
   -o "$oracle_setup_dir/source.tgz"
 tar -xzf "$oracle_setup_dir/source.tgz" -C "$oracle_setup_dir" --strip-components=1
 bash "$oracle_setup_dir/install.sh"
@@ -45,11 +45,13 @@ dependencies. Running a newer release's setup command replaces an earlier
 release in place, unless its `oracle` or `oracle-bu` was edited locally. An
 optional absolute prefix permits an isolated installation.
 
-Use `--model gpt-6-astra`. Since 2026-12-09 ChatGPT's "Latest" is GPT-6.2, which
-has no Pro, so `oracle-bu` opens `https://chatgpt.com/?model=gpt-6-pro` for
-`gpt-6-astra` runs unless you pass `--chatgpt-url`. `gpt-6.2-astra` and `latest`
-require a picker option labelled "GPT-6.2 Astra" and fail on accounts that do
-not show it.
+Use `--model gpt-6-astra`. It selects ChatGPT's **Latest** model (GPT-6.2 as of
+2026-12-12) and fails closed if the picker has no "Latest" entry. Since
+2026-12-12 Latest and GPT-6 share a 4-level effort slider (up to Extra High), and
+Pro is a separate "Pro" model entry with its own weekly allowance, so Pro runs
+fail closed until Oracle supports that entry. Use `--browser-thinking-time xhigh`
+for Extra High. `--model latest` maps to a "GPT-6.2 Astra" label the picker does
+not show, so do not use it.
 
 Call the executable by its full path so agent commands do not depend on whether
 the shell adds `$HOME/.local/bin` to PATH:

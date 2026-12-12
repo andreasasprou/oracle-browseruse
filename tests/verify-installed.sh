@@ -8,6 +8,7 @@ bash "$SOURCE_DIR/install.sh" "$PREFIX"
 
 node "$PREFIX/share/oracle-browseruse/patch-browseruse.mjs" --check >/dev/null
 node "$PREFIX/share/oracle-browseruse/patch-power-slider.mjs" --check >/dev/null
+node "$PREFIX/share/oracle-browseruse/patch-latest-label.mjs" --check >/dev/null
 
 # Both credentials come from the runtime environment, not installation files.
 set +e
@@ -24,7 +25,9 @@ upgrade_prefix="$(mktemp -d)"
 edited_prefix="$(mktemp -d)"
 v11_source="$(mktemp -d)"
 v11_prefix="$(mktemp -d)"
-trap 'rm -rf -- "$conflict_prefix" "$v1_source" "$upgrade_prefix" "$edited_prefix" "$v11_source" "$v11_prefix"' EXIT
+v12_source="$(mktemp -d)"
+v12_prefix="$(mktemp -d)"
+trap 'rm -rf -- "$conflict_prefix" "$v1_source" "$upgrade_prefix" "$edited_prefix" "$v11_source" "$v11_prefix" "$v12_source" "$v12_prefix"' EXIT
 mkdir "$conflict_prefix/bin"
 printf '%s\n' 'existing oracle executable' > "$conflict_prefix/bin/oracle"
 set +e
@@ -65,4 +68,18 @@ node "$v11_prefix/share/oracle-browseruse/patch-power-slider.mjs" --check >/dev/
 cmp -s "$SOURCE_DIR/bin/oracle-bu" "$v11_prefix/bin/oracle-bu"
 cmp -s "$SOURCE_DIR/checksums.json" "$v11_prefix/share/oracle-browseruse/checksums.json"
 
-echo 'Installer checks passed: version, repeat installation, patches, missing credential, existing executable preservation, upgrade from v1.0.0 and v1.1.0, edited installation preserved.'
+# A machine set up with v1.2.0 (GPT-6 landing page, no Latest patch) gains the
+# Latest patch and the new wrappers when setup runs again.
+curl -fsSL https://codeload.github.com/andreasasprou/oracle-browseruse/tar.gz/refs/tags/v1.2.0 \
+  | tar -xz -C "$v12_source" --strip-components=1
+bash "$v12_source/install.sh" "$v12_prefix" >/dev/null
+[[ ! -e "$v12_prefix/share/oracle-browseruse/patch-latest-label.mjs" ]]
+bash "$SOURCE_DIR/install.sh" "$v12_prefix" >/dev/null
+node "$v12_prefix/share/oracle-browseruse/patch-power-slider.mjs" --check >/dev/null
+node "$v12_prefix/share/oracle-browseruse/patch-latest-label.mjs" --check >/dev/null
+cmp -s "$SOURCE_DIR/bin/oracle" "$v12_prefix/bin/oracle"
+cmp -s "$SOURCE_DIR/bin/oracle-bu" "$v12_prefix/bin/oracle-bu"
+! grep -q 'model=gpt-6-pro' "$v12_prefix/bin/oracle-bu"
+cmp -s "$SOURCE_DIR/checksums.json" "$v12_prefix/share/oracle-browseruse/checksums.json"
+
+echo 'Installer checks passed: version, repeat installation, patches, missing credential, existing executable preservation, upgrade from v1.0.0, v1.1.0 and v1.2.0, edited installation preserved.'
